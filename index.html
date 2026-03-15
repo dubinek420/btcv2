@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BTC Signal Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;color:#fff;font-family:-apple-system,sans-serif;height:100%;overflow:hidden}
+.app{display:grid;grid-template-rows:44px 84px 28px 1fr 22px;height:100vh;width:100vw}
+
+/* TOP */
+.top{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#060606;border-bottom:1px solid #171717;gap:8px}
+.logo{font-size:12px;font-weight:700;color:#ff9500;flex-shrink:0}
+.pcenter{display:flex;align-items:baseline;gap:6px;flex:1;justify-content:center}
+.price{font-size:26px;font-weight:300;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;transition:color .1s}
+.price.up{color:#30d158}.price.dn{color:#ff453a}
+.chg{font-size:11px;padding:2px 8px;border-radius:99px}
+.chg.up{background:rgba(48,209,88,.14);color:#30d158}.chg.dn{background:rgba(255,69,58,.14);color:#ff453a}
+.top-r{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.wsdot{width:7px;height:7px;border-radius:50%;background:#222;flex-shrink:0}
+.wsdot.on{background:#30d158;animation:pu 1.5s infinite}
+@keyframes pu{0%{box-shadow:0 0 0 0 rgba(48,209,88,.5)}70%{box-shadow:0 0 0 5px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+.cdt{font-size:10px;color:#333;font-variant-numeric:tabular-nums;min-width:20px}
+.rbtn{background:none;border:1px solid #1e1e1e;color:#555;border-radius:5px;padding:3px 10px;cursor:pointer;font-size:10px;font-family:inherit}
+.rbtn:hover{background:#111}
+
+/* SIGNAL */
+.sigrow{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #171717;transition:background .3s}
+.sigrow.bull{background:rgba(48,209,88,.07)}.sigrow.bear{background:rgba(255,69,58,.07)}.sigrow.wait{background:#040404}
+.spill{padding:9px 16px;border-radius:10px;font-size:20px;font-weight:700;border:1.5px solid;white-space:nowrap;flex-shrink:0;letter-spacing:-.3px}
+.spill.bull{background:rgba(48,209,88,.12);border-color:rgba(48,209,88,.4);color:#30d158}
+.spill.bear{background:rgba(255,69,58,.12);border-color:rgba(255,69,58,.4);color:#ff453a}
+.spill.wait{background:#111;border-color:#222;color:#555}
+.sdet{flex:1;min-width:0}
+.sact{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sact.bull{color:#30d158}.sact.bear{color:#ff453a}.sact.wait{color:#555}
+.ssub{font-size:10px;color:#3a3a3a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sright{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.cbar{width:100px;height:3px;background:#1a1a1a;border-radius:99px;overflow:hidden}
+.cfill{height:100%;border-radius:99px;transition:width .4s;background:#333}
+.bull .cfill{background:#30d158}.bear .cfill{background:#ff453a}
+.cmeta{font-size:9px;color:#333;font-variant-numeric:tabular-nums}
+.uts{font-size:9px;color:#1e1e1e;font-variant-numeric:tabular-nums}
+
+/* PM BAR */
+.pmbar{display:flex;height:28px;border-bottom:1px solid #171717;position:relative;overflow:hidden}
+.pmup{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:700;color:#30d158;background:rgba(48,209,88,.07);border-right:1px solid rgba(48,209,88,.12);transition:width .7s;white-space:nowrap;overflow:hidden}
+.pmdn{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:700;color:#ff453a;background:rgba(255,69,58,.07);transition:width .7s;white-space:nowrap;overflow:hidden}
+.otag{font-size:8px;opacity:.4;font-weight:400}
+.pmbdg{font-size:8px;padding:1px 4px;border-radius:2px}
+.pmbdg.live{background:rgba(48,209,88,.2);color:#30d158}
+.pmbdg.est{background:rgba(255,214,10,.1);color:#ffd60a}
+.t10{display:none;position:absolute;inset:0;background:rgba(255,214,10,.12);align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#ffd60a;z-index:3;animation:blink .5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* CONTENT */
+.content{display:grid;grid-template-columns:1fr 200px 240px;gap:1px;background:#111;overflow:hidden;min-height:0}
+.col{display:flex;flex-direction:column;gap:1px;background:#111;overflow:hidden;min-height:0}
+.panel{background:#070707;padding:9px 12px;flex-shrink:0;overflow:hidden}
+.panel.grow{flex:1;min-height:0}
+.ptitle{font-size:8px;color:#2a2a2a;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.pbdg{font-size:8px;background:#0f0f0f;color:#333;padding:1px 5px;border-radius:99px}
+.pbdg.on{background:rgba(48,209,88,.1);color:#30d158}
+.pbdg.warn{background:rgba(255,214,10,.1);color:#ffd60a}
+
+/* CHART */
+.chartarea{flex:1;min-height:0;position:relative}
+.chartarea canvas{position:absolute;inset:0}
+.tfrow{display:flex;gap:2px}
+.tfb{background:#0f0f0f;border:none;color:#333;border-radius:3px;padding:2px 7px;cursor:pointer;font-size:8px;font-family:inherit}
+.tfb.on{background:#0a84ff;color:#fff}
+
+/* INDICATORS */
+.ig{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#111;flex-shrink:0}
+.ic{background:#090909;padding:8px 10px}
+.icl{font-size:8px;color:#2a2a2a;margin-bottom:4px}
+.icv{font-size:16px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1}
+.icv.bull{color:#30d158}.icv.bear{color:#ff453a}.icv.warn{color:#ffd60a}.icv.neut{color:#444}
+.icb{height:2px;background:#131313;border-radius:99px;margin-top:4px;overflow:hidden}
+.icf{height:100%;border-radius:99px;transition:width .4s;background:#222}
+.ic.bull .icf{background:#30d158}.ic.bear .icf{background:#ff453a}.ic.warn .icf{background:#ffd60a}
+.ics{font-size:8px;color:#2a2a2a;margin-top:2px}
+
+/* PM PANEL */
+.pmdet{background:#070707;padding:9px 12px;flex-shrink:0}
+.pmrow{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.pmlbl{font-size:9px;font-weight:700;width:26px;flex-shrink:0}
+.pmlbl.u{color:#30d158}.pmlbl.d{color:#ff453a}
+.pmtrk{flex:1;height:12px;background:#131414;border-radius:2px;overflow:hidden}
+.pmfill{height:100%;display:flex;align-items:center;padding-left:4px;font-size:8px;font-weight:700;transition:width .7s;border-radius:2px}
+.pmfill.u{background:rgba(48,209,88,.2);color:#30d158}.pmfill.d{background:rgba(255,69,58,.2);color:#ff453a}
+.pmprice{font-size:9px;width:32px;text-align:right;color:#444;flex-shrink:0;font-variant-numeric:tabular-nums}
+.pmtimer{font-size:12px;font-weight:500;color:#ffd60a;text-align:center;margin-top:6px;font-variant-numeric:tabular-nums}
+.pmdelta{font-size:10px;text-align:center;margin-top:3px;font-variant-numeric:tabular-nums}
+.pmsrc{font-size:8px;color:#222;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* CVD */
+.cvdnum{font-size:22px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1}
+.cvdnum.bull{color:#30d158}.cvdnum.bear{color:#ff453a}
+.flowbar{height:5px;background:#131414;border-radius:99px;overflow:hidden;margin:7px 0;position:relative}
+.flowb{position:absolute;left:0;top:0;bottom:0;background:#30d158;border-radius:99px;transition:width .5s}
+.flows{position:absolute;right:0;top:0;bottom:0;background:#ff453a;border-radius:99px;transition:width .5s}
+.flbls{display:flex;justify-content:space-between;font-size:8px}
+.hmap{display:flex;gap:1px;height:10px;margin-top:5px}
+.hm{flex:1;border-radius:1px}
+
+/* FUNDING */
+.fundnum{font-size:20px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.fundnum.bull{color:#30d158}.fundnum.bear{color:#ff453a}.fundnum.neut{color:#ffd60a}
+.fundrow{display:flex;justify-content:space-between;padding:3px 0;font-size:9px;border-bottom:1px solid #0d0d0d}
+.fundrow:last-child{border-bottom:none}
+.fk{color:#2a2a2a}.fv{color:#444;font-variant-numeric:tabular-nums}
+
+/* ORDERBOOK */
+.ob2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.obhead{font-size:8px;margin-bottom:3px}
+.obhead.b{color:#30d158}.obhead.a{color:#ff453a;text-align:right}
+.obrow{display:flex;justify-content:space-between;padding:2px 4px;font-size:9px;position:relative;overflow:hidden;margin-bottom:1px;border-radius:2px;font-variant-numeric:tabular-nums}
+.obbg{position:absolute;top:0;bottom:0;z-index:0;border-radius:2px}
+.obrow.bid .obbg{right:0;background:rgba(48,209,88,.07)}.obrow.ask .obbg{left:0;background:rgba(255,69,58,.07)}
+.obp,.obq{position:relative;z-index:1}
+.obrow.bid .obp{color:#30d158}.obrow.ask .obp{color:#ff453a}.obq{color:#2a2a2a;font-size:8px}
+.obspread{text-align:center;padding:3px;font-size:8px;color:#2a2a2a;border-top:1px solid #0d0d0d;margin-top:3px}
+.obspread b{color:#ffd60a}
+
+/* AI CHAT */
+.aichat{display:flex;flex-direction:column;height:100%;min-height:0}
+.aimsg{display:flex;flex-direction:column;gap:5px;flex:1;overflow-y:auto;padding-bottom:6px}
+.aimsg-row{display:flex;gap:6px;font-size:10px;line-height:1.5;padding:5px 8px;border-radius:7px}
+.aimsg-row.ai{background:#0f0f0f;align-items:flex-start}
+.aimsg-row.usr{background:rgba(10,132,255,.08);border:0.5px solid rgba(10,132,255,.15);align-items:flex-start;flex-direction:row-reverse}
+.aimsg-ico{flex-shrink:0;font-size:11px;margin-top:1px}
+.aimsg-txt{color:#888;flex:1}.aimsg-txt b{color:#ccc;font-weight:500}
+.aimsg-row.usr .aimsg-txt{color:#aaa;text-align:right}
+.aiinput-wrap{display:flex;gap:6px;margin-top:6px;flex-shrink:0}
+.aiinput{flex:1;background:#0f0f0f;border:1px solid #1a1a1a;color:#fff;border-radius:6px;padding:5px 8px;font-size:10px;font-family:inherit;outline:none}
+.aiinput:focus{border-color:#333}
+.aisend{background:#0a84ff;border:none;color:#fff;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:10px;flex-shrink:0}
+.aisend:hover{background:#0070d4}
+.aithinking{display:none;font-size:9px;color:#333;padding:3px 8px;font-style:italic}
+
+/* TRADES */
+.trrow{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #0c0c0c;font-size:9px;font-variant-numeric:tabular-nums}
+.trrow:last-child{border-bottom:none}
+.trrow.new{animation:trfade .2s}
+@keyframes trfade{from{background:rgba(255,255,255,.05)}to{background:transparent}}
+.trp{font-weight:600}.trp.buy{color:#30d158}.trp.sell{color:#ff453a}
+.trq{color:#333}.trt{color:#1e1e1e}
+.trside{font-size:8px;padding:1px 3px;border-radius:2px}
+.trside.buy{background:rgba(48,209,88,.1);color:#30d158}.trside.sell{background:rgba(255,69,58,.1);color:#ff453a}
+
+/* TRADER PANEL */
+.traderpanel{display:none;position:fixed;inset:0;z-index:200;background:#000;overflow-y:auto}
+.traderpanel.open{display:block}
+.trpinner{max-width:860px;margin:0 auto;padding:18px}
+.trphead{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #1a1a1a;margin-bottom:14px}
+.smbox{display:flex;align-items:center;gap:14px;background:#0c0c0c;border:1px solid #1a1a1a;border-radius:10px;padding:13px 16px;margin-bottom:12px}
+.smpill{padding:8px 16px;border-radius:9px;font-size:18px;font-weight:700;background:#111;color:#555;border:1.5px solid #222;flex-shrink:0;transition:all .4s}
+.smpill.bull{background:rgba(48,209,88,.12);border-color:rgba(48,209,88,.4);color:#30d158}
+.smpill.bear{background:rgba(255,69,58,.12);border-color:rgba(255,69,58,.4);color:#ff453a}
+.trlist{background:#080808;border-radius:10px;overflow:hidden;border:1px solid #111}
+.trlisthead{display:grid;grid-template-columns:24px 1fr 78px 68px 64px 98px 110px;padding:6px 12px;background:#0e0e0e;font-size:8px;color:#2a2a2a;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #111}
+.trlistrow{display:grid;grid-template-columns:24px 1fr 78px 68px 64px 98px 110px;padding:7px 12px;border-bottom:1px solid #0c0c0c;font-size:9px;font-variant-numeric:tabular-nums;align-items:center}
+.trlistrow:last-child{border-bottom:none}
+.trlistrow:hover{background:#0c0c0c}
+
+/* BOTTOM */
+.bot{display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#040404;border-top:1px solid #0e0e0e;font-size:8px;color:#222;gap:6px}
+.botg{color:#30d158}
+.botbtn{background:none;border:1px solid #1a1a1a;color:#444;border-radius:4px;padding:2px 8px;cursor:pointer;font-size:8px;font-family:inherit}
+.botbtn:hover{background:#0f0f0f;color:#666}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="top">
+    <div class="logo">₿ BTC Signal Pro</div>
+    <div class="pcenter">
+      <div class="price" id="topP">–</div>
+      <div class="chg" id="topC"></div>
+      <div style="font-size:9px;color:#222;font-variant-numeric:tabular-nums;margin-left:4px" id="topMs">–</div>
+    </div>
+    <div class="top-r">
+      <div class="wsdot" id="wsdot"></div>
+      <span class="cdt" id="cdt">–</span>
+      <button class="rbtn" onclick="manualRefresh()">↻</button>
+    </div>
+  </div>
+
+  <!-- SIGNAL ROW -->
+  <div class="sigrow wait" id="sigrow">
+    <div class="spill wait" id="spill">⏸ WAIT</div>
+    <div class="sdet">
+      <div class="sact wait" id="sact">Načítám data...</div>
+      <div class="ssub" id="ssub">Binance + Polymarket + Smart Money</div>
+    </div>
+    <div class="sright">
+      <div class="cbar"><div class="cfill" id="cfill" style="width:0%"></div></div>
+      <div class="cmeta" id="cmeta">–/22</div>
+      <div class="uts" id="uts">–</div>
+    </div>
+  </div>
+
+  <!-- POLYMARKET ODDS BAR -->
+  <div class="pmbar">
+    <div class="t10" id="t10">⚡ POSLEDNÍCH 10 SEKUND — VSTUPUJ TEĎ!</div>
+    <div class="pmup" id="pmup" style="width:50%">
+      <span class="otag">UP</span>
+      <span id="pmupPct">50%</span>
+      <span id="pmupD" style="font-size:9px;opacity:.5">$0.50</span>
+      <span class="pmbdg est" id="pmbdg">est.</span>
+    </div>
+    <div class="pmdn" id="pmdn" style="width:50%">
+      <span id="pmdnD" style="font-size:9px;opacity:.5">$0.50</span>
+      <span id="pmdnPct">50%</span>
+      <span class="otag">DOWN</span>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="content">
+
+    <!-- COL 1: Chart + Indicators -->
+    <div class="col">
+      <div class="panel grow" style="display:flex;flex-direction:column">
+        <div class="ptitle">
+          BTC/USDT
+          <div class="tfrow">
+            <button class="tfb" onclick="setTf('1m',this)">1m</button>
+            <button class="tfb on" onclick="setTf('5m',this)">5m</button>
+            <button class="tfb" onclick="setTf('15m',this)">15m</button>
+          </div>
+        </div>
+        <div class="chartarea"><canvas id="mainChart"></canvas></div>
+      </div>
+      <div class="ig">
+        <div class="ic neut" id="ic0"><div class="icl">RSI 14</div><div class="icv neut" id="v0">–</div><div class="icb"><div class="icf" id="f0" style="width:50%"></div></div><div class="ics" id="s0">–</div></div>
+        <div class="ic neut" id="ic1"><div class="icl">MACD hist</div><div class="icv neut" id="v1">–</div><div class="icb"><div class="icf" id="f1" style="width:50%"></div></div><div class="ics" id="s1">–</div></div>
+        <div class="ic neut" id="ic2"><div class="icl">BB %B</div><div class="icv neut" id="v2">–</div><div class="icb"><div class="icf" id="f2" style="width:50%"></div></div><div class="ics" id="s2">–</div></div>
+        <div class="ic neut" id="ic3"><div class="icl">StochRSI</div><div class="icv neut" id="v3">–</div><div class="icb"><div class="icf" id="f3" style="width:50%"></div></div><div class="ics" id="s3">–</div></div>
+        <div class="ic neut" id="ic4"><div class="icl">VWAP Δ</div><div class="icv neut" id="v4">–</div><div class="icb"><div class="icf" id="f4" style="width:50%"></div></div><div class="ics" id="s4">–</div></div>
+        <div class="ic neut" id="ic5"><div class="icl">EMA9 Δ</div><div class="icv neut" id="v5">–</div><div class="icb"><div class="icf" id="f5" style="width:50%"></div></div><div class="ics" id="s5">–</div></div>
+      </div>
+    </div>
+
+    <!-- COL 2: PM + CVD + Funding + OB -->
+    <div class="col">
+      <div class="pmdet">
+        <div class="ptitle">Polymarket BTC 5min <span class="pbdg" id="pmSrcBdg">–</span></div>
+        <div class="pmrow"><div class="pmlbl u">UP</div><div class="pmtrk"><div class="pmfill u" id="pmUF" style="width:50%">50%</div></div><div class="pmprice" id="pmUP">$0.50</div></div>
+        <div class="pmrow"><div class="pmlbl d">DOWN</div><div class="pmtrk"><div class="pmfill d" id="pmDF" style="width:50%">50%</div></div><div class="pmprice" id="pmDP">$0.50</div></div>
+        <div class="pmtimer" id="pmTimer">–</div>
+        <div class="pmdelta" id="pmDelta"></div>
+        <div class="pmsrc" id="pmSrc">Načítám...</div>
+      </div>
+      <div class="panel">
+        <div class="ptitle">CVD 5min <span class="pbdg" id="cvdBdg">–</span></div>
+        <div class="cvdnum" id="cvdNum">–</div>
+        <div style="font-size:8px;color:#222;margin-top:2px" id="cvdDesc">–</div>
+        <div class="flowbar"><div class="flowb" id="flowB" style="width:50%"></div><div class="flows" id="flowS" style="width:50%"></div></div>
+        <div class="flbls"><span style="color:#30d158" id="cvdBL">–</span><span style="color:#ff453a" id="cvdSL">–</span></div>
+        <div class="hmap" id="hmap"></div>
+      </div>
+      <div class="panel">
+        <div class="ptitle">Funding Rate <span class="pbdg">Futures</span></div>
+        <div class="fundnum neut" id="fundNum">–</div>
+        <div style="font-size:8px;color:#222;margin-top:2px;margin-bottom:6px" id="fundDesc">–</div>
+        <div class="fundrow"><span class="fk">Open Interest</span><span class="fv" id="fundOI">–</span></div>
+        <div class="fundrow"><span class="fk">Mark Price</span><span class="fv" id="fundMark">–</span></div>
+        <div class="fundrow"><span class="fk">Next funding</span><span class="fv" id="fundNext">–</span></div>
+      </div>
+      <div class="panel grow" style="overflow:hidden">
+        <div class="ptitle">Orderbook <span class="pbdg" id="obBdg">–</span></div>
+        <div class="ob2"><div><div class="obhead b">BIDS</div><div id="obBids"></div></div><div><div class="obhead a">ASKS</div><div id="obAsks"></div></div></div>
+        <div class="obspread">Spread: <b id="obSpread">–</b></div>
+      </div>
+    </div>
+
+    <!-- COL 3: AI Chat + Trades -->
+    <div class="col">
+      <!-- AI ASISTENT -->
+      <div class="panel grow" style="display:flex;flex-direction:column">
+        <div class="ptitle">AI Asistent <span class="pbdg on">GPT live</span></div>
+        <div class="aichat">
+          <div class="aimsg" id="aiMsgs">
+            <div class="aimsg-row ai">
+              <span class="aimsg-ico">🤖</span>
+              <span class="aimsg-txt">Ahoj! Jsem tvůj BTC trading asistent. Ptej se mě na cokoliv — co znamená signál, kdy vstoupit, jak funguje CVD... Načítám aktuální data trhu.</span>
+            </div>
+          </div>
+          <div class="aithinking" id="aiThinking">AI přemýšlí...</div>
+          <div class="aiinput-wrap">
+            <input class="aiinput" id="aiInput" placeholder="Zeptej se AI..." onkeydown="if(event.key==='Enter')sendAI()">
+            <button class="aisend" onclick="sendAI()">↑</button>
+          </div>
+        </div>
+      </div>
+      <!-- LIVE TRADES -->
+      <div class="panel" style="flex:0 0 200px;overflow:hidden">
+        <div class="ptitle">Live Trades <span class="pbdg" id="trBdg">0</span></div>
+        <div id="trFeed" style="height:168px;overflow-y:auto"></div>
+      </div>
+      <!-- LATENCY -->
+      <div class="panel">
+        <div class="ptitle">Latence <span class="pbdg" id="latBdg">–</span></div>
+        <div style="height:26px;position:relative"><canvas id="pingChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div class="bot">
+    <span><span class="botg">●</span> <span id="botSt">Spouštím...</span></span>
+    <span id="botTs" style="font-variant-numeric:tabular-nums">–</span>
+    <button class="botbtn" onclick="document.querySelector('.traderpanel').classList.toggle('open');if(document.querySelector('.traderpanel').classList.contains('open'))loadTraders()">👥 Top Tradeři</button>
+  </div>
+</div>
+
+<!-- TRADER PANEL -->
+<div class="traderpanel" id="traderPanel">
+  <div class="trpinner">
+    <div class="trphead">
+      <div>
+        <div style="font-size:15px;font-weight:600;color:#fff">Smart Money Tracker</div>
+        <div style="font-size:10px;color:#333;margin-top:2px">Filtr: win rate >65% · profit >$5k · min 30 BTC tradů · aktivní 7 dní</div>
+      </div>
+      <button onclick="document.querySelector('.traderpanel').classList.remove('open')" style="background:none;border:1px solid #2a2a2a;color:#555;border-radius:6px;padding:5px 14px;cursor:pointer;font-size:11px;font-family:inherit">✕ Zavřít</button>
+    </div>
+    <!-- Smart money box -->
+    <div class="smbox">
+      <div class="smpill" id="smPill">⏸ WAIT</div>
+      <div style="flex:1">
+        <div id="smDesc" style="font-size:12px;color:#666;margin-bottom:3px">Načítám data traderů...</div>
+        <div id="smMeta" style="font-size:10px;color:#333"></div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:8px;color:#2a2a2a;margin-bottom:4px">UP vs DOWN</div>
+        <div style="width:130px;height:5px;background:#111;border-radius:99px;overflow:hidden;display:flex">
+          <div id="smFU" style="height:100%;background:#30d158;width:50%;transition:width .5s;border-radius:99px 0 0 99px"></div>
+          <div id="smFD" style="height:100%;background:#ff453a;width:50%;transition:width .5s;border-radius:0 99px 99px 0"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:3px">
+          <div id="smPU" style="font-size:10px;color:#30d158">50%</div>
+          <div id="smPD" style="font-size:10px;color:#ff453a">50%</div>
+        </div>
+      </div>
+    </div>
+    <!-- Trader list -->
+    <div class="trlist">
+      <div class="trlisthead">
+        <div>#</div><div>Trader</div><div style="text-align:right">Profit</div>
+        <div style="text-align:right">Win%</div><div style="text-align:right">Trady</div>
+        <div style="text-align:center">BTC pozice</div><div style="text-align:right">Kdy</div>
+      </div>
+      <div id="tradersList">
+        <div style="padding:20px;text-align:center;font-size:11px;color:#2a2a2a">Klikni "Top Tradeři" pro načtení dat...</div>
+      </div>
+    </div>
+    <div style="margin-top:8px;font-size:8px;color:#1a1a1a;text-align:center">Polymarket Data API · Polygon blockchain · veřejná on-chain data</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════
+// STATE
+// ═══════════════════════════
+const S={
+  price:0,prev:0,tf:'5m',
+  klines:[],ticker:null,ob:null,
+  trades:[],wt:[],
+  fund:{r:0,oi:0,mark:0,next:0},
+  cvd:{b:0,s:0,d:0,ratio:.5,hist:[]},
+  pm:{up:50,dn:50,upP:.5,dnP:.5,live:false,q:'',winTs:0,closeTs:0},
+  sm:{traders:[],upPct:50,consensus:'wait',lastFetch:0},
+  pingH:[],ws:null,wsOk:false,
+  cdTimer:null,cd:15,
+  mc:null,pc:null,
+  winOpenP:0,lastWinTs:0,pmLastFetch:0,
+  sigThrottle:false,
+  lastSig:null,
+};
+
+const $=id=>document.getElementById(id);
+const cl=(n,a,b)=>Math.max(a,Math.min(b,n));
+const fp=(n,d=0)=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const st=(id,v)=>{const e=$(id);if(e)e.textContent=v};
+const tsMs=()=>{const d=new Date();return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0')};
+
+// ═══════════════════════════
+// FETCH — multi proxy, no AbortSignal
+// ═══════════════════════════
+async function apiFetch(url){
+  // Try direct first, then proxies
+  const proxies=[
+    u=>u,
+    u=>'https://corsproxy.io/?'+encodeURIComponent(u),
+    u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+  ];
+  let lastErr;
+  for(const p of proxies){
+    try{
+      const r=await fetch(p(url));
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return await r.json();
+    }catch(e){lastErr=e}
+  }
+  throw lastErr;
+}
+
+// ═══════════════════════════
+// MATH
+// ═══════════════════════════
+const ema=(a,p)=>{if(a.length<p)return a[a.length-1]||0;const k=2/(p+1);let e=a.slice(0,p).reduce((x,y)=>x+y,0)/p;for(let i=p;i<a.length;i++)e=a[i]*k+e*(1-k);return e};
+const rsi=(c,p=14)=>{if(c.length<p+1)return 50;let g=0,l=0;for(let i=c.length-p;i<c.length;i++){const d=c[i]-c[i-1];d>0?g+=d:l+=Math.abs(d)}return+(100-100/(1+(g/p)/(l/p||1e-9))).toFixed(1)};
+const macdH=c=>{if(c.length<30)return 0;const e12=ema(c,12),e26=ema(c,26),ln=e12-e26;const arr=[];for(let i=26;i<=c.length;i++)arr.push(ema(c.slice(0,i),12)-ema(c.slice(0,i),26));return+(ln-(arr.length>=9?ema(arr,9):arr[arr.length-1]||0)).toFixed(2)};
+const bbPos=c=>{if(c.length<20)return .5;const sl=c.slice(-20),m=sl.reduce((a,b)=>a+b,0)/20,std=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/20);return cl((c[c.length-1]-(m-2*std))/(4*std||1),0,1)};
+const stochRsi=(c,rp=14,sp=14)=>{if(c.length<rp+sp+2)return 50;const arr=[];for(let i=rp;i<=c.length;i++)arr.push(rsi(c.slice(0,i)));const sl=arr.slice(-sp),mn=Math.min(...sl),mx=Math.max(...sl);return mx===mn?50:+((sl[sl.length-1]-mn)/(mx-mn)*100).toFixed(1)};
+const vwapCalc=(kl,n=20)=>{if(!kl.length)return 0;let tv=0,v=0;kl.slice(-n).forEach(k=>{const tp=(+k[2]+ +k[3]+ +k[4])/3;tv+=tp*+k[5];v+=+k[5]});return v?tv/v:0};
+const atrCalc=(kl,p=14)=>{if(kl.length<p+1)return 0;const tr=[];for(let i=1;i<kl.length;i++){const h=+kl[i][2],l=+kl[i][3],pc=+kl[i-1][4];tr.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)))}return tr.slice(-p).reduce((a,b)=>a+b,0)/p};
+const obPressure=ob=>{if(!ob)return .5;const b=ob.bids.slice(0,20).reduce((a,b)=>a+parseFloat(b[1]),0),s=ob.asks.slice(0,20).reduce((a,b)=>a+parseFloat(b[1]),0);return+(b/(b+s)).toFixed(3)};
+
+// ═══════════════════════════
+// SIGNAL ENGINE
+// ═══════════════════════════
+function computeSignal(ind){
+  let sc=0;const notes=[];
+  const{r,mh,bp,sr,ob,vd,ed,cr,fr,m5,ap,pmUp}=ind;
+
+  // RSI weight 3
+  if(r<22){sc+=3;notes.push({i:'📉',t:'RSI <b>'+r+'</b> — extrémní přeprodanost → silný bullish reverz'})}
+  else if(r<32){sc+=2;notes.push({i:'📊',t:'RSI <b>'+r+'</b> — přeprodanost, bullish'})}
+  else if(r>78){sc-=3;notes.push({i:'📈',t:'RSI <b>'+r+'</b> — extrémní překoupenost → bearish reverz'})}
+  else if(r>68){sc-=2;notes.push({i:'📊',t:'RSI <b>'+r+'</b> — překoupenost'})}
+  else notes.push({i:'➖',t:'RSI <b>'+r+'</b> — neutrální pásmo'});
+
+  // MACD weight 2
+  if(mh>12){sc+=2;notes.push({i:'⬆',t:'MACD <b>+'+mh+'</b> — silné bullish momentum'})}
+  else if(mh>0){sc+=1;notes.push({i:'↗',t:'MACD <b>+'+mh+'</b> — mírně bullish'})}
+  else if(mh<-12){sc-=2;notes.push({i:'⬇',t:'MACD <b>'+mh+'</b> — silné bearish momentum'})}
+  else{sc-=1;notes.push({i:'↘',t:'MACD <b>'+mh+'</b> — mírně bearish'})}
+
+  // BB weight 3
+  if(bp<0.06){sc+=3;notes.push({i:'📌',t:'BB dolní pásmo ('+Math.round(bp*100)+'%) — silný mean-reversion signál'})}
+  else if(bp<0.22)sc+=1;
+  else if(bp>0.94){sc-=3;notes.push({i:'📌',t:'BB horní pásmo ('+Math.round(bp*100)+'%) — obrat dolů'})}
+  else if(bp>0.78)sc-=1;
+
+  // CVD weight 3
+  if(cr>0.70){sc+=3;notes.push({i:'💚',t:'CVD: <b>'+(cr*100).toFixed(0)+'% buy</b> — dominantní nákupní tlak'})}
+  else if(cr>0.57){sc+=2;notes.push({i:'🟢',t:'CVD: kupující dominují <b>'+(cr*100).toFixed(0)+'%</b>'})}
+  else if(cr>0.53)sc+=1;
+  else if(cr<0.30){sc-=3;notes.push({i:'🔴',t:'CVD: <b>'+(cr*100).toFixed(0)+'% buy</b> — prodejní dominance'})}
+  else if(cr<0.43){sc-=2;notes.push({i:'🔴',t:'CVD: prodejci dominují'})}
+  else if(cr<0.47)sc-=1;
+
+  // OB weight 2
+  if(ob>0.67){sc+=2;notes.push({i:'📖',t:'OB: <b>'+(ob*100).toFixed(0)+'% bid síla</b>'})}
+  else if(ob>0.56)sc+=1;
+  else if(ob<0.33){sc-=2;notes.push({i:'📖',t:'OB: ask dominance'})}
+  else if(ob<0.44)sc-=1;
+
+  // Funding weight 2
+  if(fr<-0.012){sc+=2;notes.push({i:'💰',t:'Funding <b>'+fr.toFixed(4)+'%</b> záporný — shorts platí longs (bullish)'})}
+  else if(fr<-0.005)sc+=1;
+  else if(fr>0.025){sc-=2;notes.push({i:'💰',t:'Funding <b>'+fr.toFixed(4)+'%</b> — longs platí shorts (bearish)'})}
+  else if(fr>0.012)sc-=1;
+
+  // Polymarket LIVE weight 2
+  if(S.pm.live){
+    if(pmUp>63){sc+=2;notes.push({i:'🎲',t:'Polymarket <b>LIVE '+pmUp+'% UP</b> — trh sází na růst'})}
+    else if(pmUp>55)sc+=1;
+    else if(pmUp<37){sc-=2;notes.push({i:'🎲',t:'Polymarket <b>LIVE '+pmUp+'% UP</b> — trh sází na pokles'})}
+    else if(pmUp<45)sc-=1;
+  }
+
+  // Smart Money weight 2
+  if(S.sm.traders.length>=3){
+    const up=S.sm.upPct;
+    if(up>=70){sc+=2;notes.push({i:'🧠',t:'Smart money: <b>'+up+'% top traderů</b> drží UP pozici'})}
+    else if(up>=60)sc+=1;
+    else if(up<=30){sc-=2;notes.push({i:'🧠',t:'Smart money: <b>'+(100-up)+'% top traderů</b> drží DOWN pozici'})}
+    else if(up<=40)sc-=1;
+  }
+
+  // VWAP + StochRSI + momentum weight 1 each
+  if(vd>0.15){sc+=1;notes.push({i:'⚖',t:'Cena <b>+'+vd.toFixed(2)+'%</b> nad VWAP'})}
+  else if(vd<-0.15){sc-=1;notes.push({i:'⚖',t:'Cena <b>'+vd.toFixed(2)+'%</b> pod VWAP'})}
+  if(sr<10){sc+=1;notes.push({i:'🎯',t:'StochRSI <b>'+sr+'</b> — extrémně oversold'})}
+  else if(sr>90){sc-=1;notes.push({i:'🎯',t:'StochRSI <b>'+sr+'</b> — extrémně overbought'})}
+  if(m5>0.35)sc+=1;else if(m5<-0.35)sc-=1;
+  if(ed>0.15)sc+=1;else if(ed<-0.15)sc-=1;
+  if(ap>1.8)notes.push({i:'⚠',t:'ATR <b>'+ap.toFixed(2)+'%</b> — vysoká volatilita!'});
+
+  const MAX=22;
+  const conf=Math.round(Math.abs(sc)/MAX*100);
+  let sig='WAIT',cls='wait',action='ČEKEJ — žádný jasný signál',icon='⏸';
+  if(sc>=7){sig='UP ↑';cls='bull';action='VSTUP → kup UP na Polymarket ($3–8)';icon='🟢'}
+  else if(sc>=5){sig='UP?';cls='bull';action='Mírný bullish — sleduj potvrzení';icon='↗'}
+  else if(sc<=-7){sig='DOWN ↓';cls='bear';action='VSTUP → kup DOWN na Polymarket ($3–8)';icon='🔴'}
+  else if(sc<=-5){sig='DOWN?';cls='bear';action='Mírný bearish — sleduj potvrzení';icon='↘'}
+  return{sc,sig,cls,action,icon,conf,notes,MAX,ap};
+}
+
+// ═══════════════════════════
+// POLYMARKET
+// ═══════════════════════════
+function getPmWin(){const now=Math.floor(Date.now()/1000),w=now-(now%300);return{winTs:w,closeTs:(w+300)*1000}}
+
+async function fetchPm(){
+  const{winTs,closeTs}=getPmWin();
+  const slugs=['btc-updown-5m-'+winTs,'btc-updown-5m-'+(winTs-300)];
+  for(const slug of slugs){
+    try{
+      const data=await apiFetch('https://gamma-api.polymarket.com/markets?slug='+slug+'&active=true');
+      const arr=Array.isArray(data)?data:[];
+      const m=arr[0];
+      if(m&&m.outcomePrices){
+        let p=m.outcomePrices;
+        if(typeof p==='string')p=JSON.parse(p);
+        if(Array.isArray(p)&&p.length>=2){
+          const upP=parseFloat(p[0])||.5,dnP=parseFloat(p[1])||(1-upP);
+          S.pm={up:Math.round(upP*100),dn:Math.round(dnP*100),upP,dnP,live:true,q:m.question||slug,winTs,closeTs};
+          return;
+        }
+      }
+    }catch(e){}
+  }
+  S.pm={...S.pm,live:false,winTs,closeTs};
+}
+
+function renderPm(){
+  const{up,dn,upP,dnP,live,q,closeTs}=S.pm;
+  const pu=$('pmup'),pd=$('pmdn');
+  if(pu){pu.style.width=up+'%';st('pmupPct',up+'%');st('pmupD',fp(upP,2))}
+  if(pd){pd.style.width=dn+'%';st('pmdnPct',dn+'%');st('pmdnD',fp(dnP,2))}
+  const bdg=$('pmbdg');if(bdg){bdg.textContent=live?'LIVE':'est.';bdg.className='pmbdg '+(live?'live':'est')}
+  const uf=$('pmUF'),df=$('pmDF');
+  if(uf){uf.style.width=up+'%';uf.textContent=up+'%'}
+  if(df){df.style.width=dn+'%';df.textContent=dn+'%'}
+  st('pmUP',fp(upP,3));st('pmDP',fp(dnP,3));
+  const sb=$('pmSrcBdg');if(sb){sb.textContent=live?'LIVE':'EST';sb.className='pbdg '+(live?'on':'')}
+  st('pmSrc',live?q:'Polymarket nedostupný — odhad z analýzy');
+  const secs=Math.max(0,Math.floor((closeTs-Date.now())/1000));
+  st('pmTimer',secs>0?'Zavírá za '+Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0'):'Nové kolo...');
+  const t10=$('t10');if(t10)t10.style.display=(secs>0&&secs<=10)?'flex':'none';
+  const del=$('pmDelta');
+  if(del&&S.winOpenP&&S.price){
+    const pct=((S.price-S.winOpenP)/S.winOpenP*100);
+    del.textContent='Δ od otevření: '+(pct>=0?'+':'')+pct.toFixed(3)+'%';
+    del.style.color=pct>=0?'#30d158':'#ff453a';
+  }
+}
+
+// ═══════════════════════════
+// CVD
+// ═══════════════════════════
+function computeCVD(){
+  const src=S.wt.length>10?S.wt:S.trades;
+  const b=src.filter(t=>!t.m).reduce((a,t)=>a+parseFloat(t.q),0);
+  const s=src.filter(t=>t.m).reduce((a,t)=>a+parseFloat(t.q),0);
+  const d=b-s,ratio=b/(b+s||1);
+  S.cvd={b:+b.toFixed(2),s:+s.toFixed(2),d:+d.toFixed(2),ratio:+ratio.toFixed(3),hist:S.cvd.hist||[]};
+  S.cvd.hist.push(d);if(S.cvd.hist.length>30)S.cvd.hist.shift();
+}
+
+// ═══════════════════════════
+// RENDER ALL
+// ═══════════════════════════
+function renderAll(){
+  // Price
+  if(S.price){
+    const pts=S.price.toFixed(2).split('.');
+    const el=$('topP');
+    if(el){
+      el.textContent='$'+parseInt(pts[0]).toLocaleString('en-US')+'.'+pts[1];
+      if(S.prev){el.className='price '+(S.price>S.prev?'up':S.price<S.prev?'dn':'');setTimeout(()=>{if(el)el.className='price'},200)}
+    }
+    st('topMs',tsMs());
+  }
+  if(S.ticker){const chg=parseFloat(S.ticker.priceChangePercent);const cb=$('topC');if(cb){cb.textContent=(chg>=0?'+':'')+chg.toFixed(2)+'%';cb.className='chg '+(chg>=0?'up':'dn')}}
+
+  // CVD
+  computeCVD();
+  const{b,s,d,ratio,hist}=S.cvd;
+  const cvdEl=$('cvdNum');if(cvdEl){cvdEl.textContent=(d>0?'+':'')+d.toFixed(2)+' BTC';cvdEl.className='cvdnum '+(d>0?'bull':'bear')}
+  st('cvdBdg',S.wt.length>10?'WS':'REST');
+  st('cvdDesc',(d>0?'Kupující':'Prodejci')+' dominují');
+  const bp2=Math.round(ratio*100);
+  const fb=$('flowB'),fs=$('flowS');if(fb)fb.style.width=bp2+'%';if(fs)fs.style.width=(100-bp2)+'%';
+  st('cvdBL','Buy: '+b+' ('+bp2+'%)');st('cvdSL','Sell: '+s+' ('+(100-bp2)+'%)');
+  const hm=$('hmap');
+  if(hm&&hist.length){const mx=Math.max(...hist.map(Math.abs))||1;hm.innerHTML=hist.slice(-20).map(v=>'<div class="hm" style="background:'+(v>0?'rgba(48,209,88,'+cl(Math.abs(v)/mx,.1,1)+')':'rgba(255,69,58,'+cl(Math.abs(v)/mx,.1,1)+')')+'"></div>').join('')}
+
+  // Funding
+  const{r:fr,oi,mark,next}=S.fund;
+  const fv=$('fundNum');if(fv){fv.textContent=(fr>0?'+':'')+fr.toFixed(4)+'%';fv.className='fundnum '+(fr>0.01?'bear':fr<-0.004?'bull':'neut')}
+  st('fundDesc',fr>0.015?'Longs platí shorts (bearish kontra)':fr<-0.004?'Shorts platí longs (bullish kontra)':'Neutrální');
+  st('fundOI',Number(oi).toLocaleString('en-US',{maximumFractionDigits:0})+' BTC');
+  st('fundMark',fp(mark,2));
+  if(next>Date.now()){const diff=next-Date.now(),h=Math.floor(diff/3600000),mn=Math.floor((diff%3600000)/60000);st('fundNext',h+'h '+mn+'m')}
+
+  // Orderbook
+  const ob=S.ob;
+  if(ob){
+    const mxB=Math.max(...ob.bids.slice(0,12).map(b=>parseFloat(b[1])));
+    const mxA=Math.max(...ob.asks.slice(0,12).map(a=>parseFloat(a[1])));
+    const bEl=$('obBids'),aEl=$('obAsks');
+    if(bEl)bEl.innerHTML=ob.bids.slice(0,12).map(b=>{const pct=Math.round(parseFloat(b[1])/mxB*100);return'<div class="obrow bid"><div class="obbg" style="width:'+pct+'%"></div><span class="obp">'+fp(parseFloat(b[0]),1)+'</span><span class="obq">'+parseFloat(b[1]).toFixed(3)+'</span></div>'}).join('');
+    if(aEl)aEl.innerHTML=ob.asks.slice(0,12).map(a=>{const pct=Math.round(parseFloat(a[1])/mxA*100);return'<div class="obrow ask"><div class="obbg" style="width:'+pct+'%"></div><span class="obp">'+fp(parseFloat(a[0]),1)+'</span><span class="obq">'+parseFloat(a[1]).toFixed(3)+'</span></div>'}).join('');
+    if(ob.bids[0]&&ob.asks[0]){const sp=(parseFloat(ob.asks[0][0])-parseFloat(ob.bids[0][0])).toFixed(2);st('obSpread','$'+sp);st('obBdg','spread $'+sp)}
+  }
+
+  // Trades
+  const trSrc=S.wt.length>0?S.wt:S.trades;
+  const tf=$('trFeed');
+  if(tf){
+    if(!trSrc.length)tf.innerHTML='<div style="font-size:9px;color:#1a1a1a;padding:4px 0">Čekám...</div>';
+    else tf.innerHTML=trSrc.slice(0,20).map((t,i)=>{
+      const p=parseFloat(t.p)||0,q=parseFloat(t.q)||0,sell=!!t.m;
+      const ts=t.T?new Date(t.T).toTimeString().slice(0,8):'–';
+      return'<div class="trrow'+(i===0?' new':'')+'"><span class="trp '+(sell?'sell':'buy')+'">'+fp(p,2)+'</span><span class="trq">'+q.toFixed(4)+'</span><span class="trside '+(sell?'sell':'buy')+'">'+(sell?'S':'B')+'</span><span class="trt">'+ts+'</span></div>';
+    }).join('');
+    st('trBdg',trSrc.length+(S.wt.length>0?' ●live':''));
+  }
+
+  // Polymarket
+  renderPm();
+
+  // Indicators + signal
+  const c=S.klines.map(k=>parseFloat(k[4]));
+  if(c.length<30){st('botSt','Čekám na klines...');return}
+  const rsiV=rsi(c),mhV=macdH(c),bpV=bbPos(c),srV=stochRsi(c);
+  const vwV=vwapCalc(S.klines),obV=obPressure(S.ob),atrV=atrCalc(S.klines);
+  const e9=ema(c,9),live=S.price||c[c.length-1];
+  const emaDiff=+(((live-e9)/e9)*100).toFixed(3);
+  const vwapDiff=+(((live-vwV)/vwV)*100).toFixed(3);
+  const mom5=c.length>=5?+(((live-c[c.length-5])/c[c.length-5])*100).toFixed(3):0;
+  const atrPct=+(atrV/live*100).toFixed(2);
+  const ind={r:rsiV,mh:mhV,bp:bpV,sr:srV,ob:obV,vd:vwapDiff,ed:emaDiff,cr:S.cvd.ratio,fr:S.fund.r,m5:mom5,ap:atrPct,pmUp:S.pm.up};
+
+  function setIc(n,val,bw,cls,sub){
+    const ic=$('ic'+n);if(ic)ic.className='ic '+cls;
+    const ve=$('v'+n);if(ve){ve.textContent=val;ve.className='icv '+cls}
+    const fe=$('f'+n);if(fe)fe.style.width=cl(bw,2,98)+'%';
+    st('s'+n,sub);
+  }
+  setIc(0,rsiV,rsiV,rsiV>70?'bear':rsiV<30?'bull':rsiV>60?'warn':'neut',rsiV>70?'Překoupeno':rsiV<30?'Přeprodáno':'Neutrální');
+  setIc(1,(mhV>0?'+':'')+mhV,50+cl(mhV/12,-1,1)*48,mhV>0?'bull':'bear',mhV>0?'Bullish':'Bearish');
+  setIc(2,Math.round(bpV*100)+'%',bpV*100,bpV<0.2?'bull':bpV>0.8?'bear':'neut',bpV<0.2?'Dolní BB':bpV>0.8?'Horní BB':'Střed');
+  setIc(3,srV,srV,srV<20?'bull':srV>80?'bear':'neut',srV<20?'Oversold':srV>80?'Overbought':'Neutrální');
+  setIc(4,(vwapDiff>0?'+':'')+vwapDiff.toFixed(2)+'%',50+cl(vwapDiff*6,-1,1)*48,vwapDiff>0?'bull':'bear',vwapDiff>0?'Nad VWAP':'Pod VWAP');
+  setIc(5,(emaDiff>0?'+':'')+emaDiff.toFixed(2)+'%',50+cl(emaDiff*6,-1,1)*48,emaDiff>0?'bull':'bear',emaDiff>0?'Nad EMA9':'Pod EMA9');
+
+  const sig=computeSignal(ind);
+  S.lastSig=sig;
+  const sr2=$('sigrow'),sp=$('spill');
+  if(sr2)sr2.className='sigrow '+sig.cls;
+  if(sp){sp.className='spill '+sig.cls;sp.textContent=sig.icon+' '+sig.sig}
+  const sa=$('sact');if(sa){sa.textContent=sig.action;sa.className='sact '+sig.cls}
+  st('ssub','Score: '+sig.sc+'/'+sig.MAX+' · Conf: '+sig.conf+'%'+(sig.ap>1.8?' · ⚠ Volatilita!':''));
+  const cf=$('cfill');if(cf)cf.style.width=sig.conf+'%';
+  st('cmeta',sig.sc+'/'+sig.MAX);
+  st('uts',tsMs());
+
+  // AI auto-analysis
+  autoAIAnalysis(sig,ind);
+
+  const dot=$('wsdot');if(dot)dot.className='wsdot'+(S.wsOk?' on':'');
+  st('botSt',(S.wsOk?'WS live':'REST')+' · '+new Date().toTimeString().slice(0,8)+(S.pm.live?' · PM LIVE':'')+(S.sm.traders.length>0?' · SM '+S.sm.traders.length:''));
+  st('botTs',tsMs());
+}
+
+// ═══════════════════════════
+// AI ASISTENT
+// ═══════════════════════════
+let aiLastAutoSig='';
+let aiMsgCount=0;
+
+function addAIMsg(txt,role='ai'){
+  const msgs=$('aiMsgs');if(!msgs)return;
+  const div=document.createElement('div');
+  div.className='aimsg-row '+role;
+  div.innerHTML=(role==='ai'?'<span class="aimsg-ico">🤖</span>':'<span class="aimsg-ico">👤</span>')+
+    '<span class="aimsg-txt">'+txt+'</span>';
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  aiMsgCount++;
+  // Keep max 20 messages
+  while(msgs.children.length>20)msgs.removeChild(msgs.firstChild);
+}
+
+function autoAIAnalysis(sig,ind){
+  // Auto-komentář jen když se signál změní nebo každých 60s
+  const sigKey=sig.sig+Math.floor(Date.now()/60000);
+  if(sigKey===aiLastAutoSig)return;
+  aiLastAutoSig=sigKey;
+
+  const{r,mh,bp,cr,ob,fr}=ind;
+  let msg='';
+
+  if(sig.cls==='bull'&&sig.sig==='UP ↑'){
+    msg='<b>Silný UP signál!</b> Score '+sig.sc+'/'+sig.MAX+'. ';
+    if(cr>0.65)msg+='CVD potvrzuje nákupní dominanci ('+Math.round(cr*100)+'%). ';
+    if(r<35)msg+='RSI '+r+' — přeprodaný trh se vrací. ';
+    msg+='Zvažuj vstup do UP na Polymarket. Max $5-8. ⏱ Výsledek za '+Math.max(1,Math.ceil((S.pm.closeTs-Date.now())/60000))+'min.';
+  } else if(sig.cls==='bear'&&sig.sig==='DOWN ↓'){
+    msg='<b>Silný DOWN signál!</b> Score '+sig.sc+'/'+sig.MAX+'. ';
+    if(cr<0.35)msg+='CVD potvrzuje prodejní dominanci. ';
+    if(r>65)msg+='RSI '+r+' — překoupený trh klesá. ';
+    msg+='Zvažuj vstup do DOWN. Max $5-8.';
+  } else if(sig.cls==='bull'){
+    msg='Mírný bullish signál ('+sig.sc+'/'+sig.MAX+'). Zatím ČEKEJ na silnější potvrzení.';
+  } else if(sig.cls==='bear'){
+    msg='Mírný bearish signál ('+sig.sc+'/'+sig.MAX+'). Zatím ČEKEJ na silnější potvrzení.';
+  } else {
+    if(aiMsgCount>5)return; // Po 5 zprávách nepsat WAIT každou minutu
+    msg='Trh je neutrální. Signály jsou smíšené, žádný jasný edge. Čekej na příležitost.';
+  }
+
+  addAIMsg(msg);
+}
+
+async function sendAI(){
+  const input=$('aiInput');
+  if(!input||!input.value.trim())return;
+  const question=input.value.trim();
+  input.value='';
+
+  addAIMsg(question,'usr');
+
+  const thinking=$('aiThinking');
+  if(thinking)thinking.style.display='block';
+
+  // Build context ze současných dat
+  const ctx=buildAIContext();
+
+  try{
+    const response=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:400,
+        system:'Jsi BTC trading asistent pro Polymarket 5min up/down markety. Odpovídej stručně a konkrétně v češtině. Max 3-4 věty. Aktuální data trhu:\n'+ctx,
+        messages:[{role:'user',content:question}]
+      })
+    });
+    const data=await response.json();
+    const answer=data.content&&data.content[0]?data.content[0].text:'Omlouvám se, nemůžu odpovědět.';
+    if(thinking)thinking.style.display='none';
+    addAIMsg(answer);
+  }catch(e){
+    if(thinking)thinking.style.display='none';
+    // Fallback odpověď bez API
+    addAIMsg(fallbackAIAnswer(question));
+  }
+}
+
+function buildAIContext(){
+  const sig=S.lastSig;
+  const pm=S.pm;
+  return[
+    'BTC cena: $'+S.price.toFixed(2),
+    'Signál: '+(sig?sig.sig+' (score '+sig.sc+'/'+(sig?sig.MAX:22)+')':'WAIT'),
+    'Polymarket UP: '+pm.up+'% ('+(pm.live?'LIVE':'est.')+')',
+    'Čas do zavření: '+Math.max(0,Math.floor((pm.closeTs-Date.now())/1000))+'s',
+    'CVD 5min: '+(S.cvd.d>0?'+':'')+S.cvd.d+' BTC ('+Math.round(S.cvd.ratio*100)+'% buy)',
+    'Funding rate: '+S.fund.r.toFixed(4)+'%',
+    'OB pressure: '+Math.round(S.ob?S.ob.bids.slice(0,20).reduce((a,b)=>a+parseFloat(b[1]),0)/(S.ob.bids.slice(0,20).reduce((a,b)=>a+parseFloat(b[1]),0)+S.ob.asks.slice(0,20).reduce((a,b)=>a+parseFloat(b[1]),0))*100:50)+'% bid',
+    'Smart money: '+S.sm.upPct+'% UP ('+S.sm.traders.length+' traderů)',
+  ].join('\n');
+}
+
+function fallbackAIAnswer(q){
+  const ql=q.toLowerCase();
+  const sig=S.lastSig;
+  if(ql.includes('vstoupit')||ql.includes('koupit')||ql.includes('vsadit')){
+    if(sig&&sig.cls==='bull'&&sig.sig==='UP ↑')return'Signál říká UP ↑ se score '+sig.sc+'/'+sig.MAX+'. Pokud souhlasí CVD a PM kurzy, je to dobrý moment pro UP. Max $5-8 na trade.';
+    if(sig&&sig.cls==='bear'&&sig.sig==='DOWN ↓')return'Signál říká DOWN ↓. Vstup do DOWN na Polymarket.';
+    return'Signál je zatím slabý ('+( sig?sig.sc:0)+'/'+( sig?sig.MAX:22)+'). Počkej na score 7+.';
+  }
+  if(ql.includes('cvd'))return'CVD (Cumulative Volume Delta) měří rozdíl mezi nákupním a prodejním objemem za posledních 5 minut. '+( S.cvd.d>0?'Teď je +'+S.cvd.d+' BTC — kupující dominují.':'Teď je '+S.cvd.d+' BTC — prodejci dominují.');
+  if(ql.includes('funding'))return'Funding rate '+S.fund.r.toFixed(4)+'%. '+(S.fund.r<-0.005?'Záporný funding = shorts platí longs = bullish kontrariánský signál.':S.fund.r>0.02?'Vysoký funding = longs platí = bearish kontra signál.':'Neutrální.');
+  if(ql.includes('rsi'))return'RSI měří přeprodanost/překoupenost. Pod 30 = přeprodáno (bullish reverz). Nad 70 = překoupeno (bearish reverz). Nejlepší signál v kombinaci s CVD.';
+  if(ql.includes('polymarket'))return'Polymarket je predikční trh. UP = sázíš že BTC bude za 5 minut výše. DOWN = sázíš na pokles. Kurzy jsou pravděpodobnosti ze skutečných peněz traderů.';
+  return'Aktuální signál: '+(sig?sig.sig+' (score '+sig.sc+'/'+sig.MAX+')':'WAIT')+'. CVD: '+( S.cvd.d>0?'+':'')+S.cvd.d+' BTC. PM UP: '+S.pm.up+'%.';
+}
+
+// ═══════════════════════════
+// SMART MONEY TRADERS
+// ═══════════════════════════
+async function loadTraders(){
+  const list=$('tradersList');
+  if(!list)return;
+  list.innerHTML='<div style="padding:20px;text-align:center;font-size:11px;color:#333">Načítám Polymarket leaderboard...</div>';
+
+  try{
+    // Zkus Polymarket Data API leaderboard
+    const data=await apiFetch('https://data-api.polymarket.com/leaderboard?window=1m&limit=200');
+    const raw=Array.isArray(data)?data:(data.data||data.leaderboard||[]);
+
+    // Filtruj podle kritérií
+    const filtered=raw.filter(t=>{
+      const profit=parseFloat(t.profit||t.pnl||t.totalProfit||0);
+      const wr=parseFloat(t.winRate||t.win_rate||0);
+      const trades=parseInt(t.tradesCount||t.trades||t.numTrades||0);
+      return profit>=5000&&wr>=0.65&&trades>=30;
+    }).slice(0,20).map(t=>({
+      addr:t.address||t.proxyWallet||t.wallet||'?',
+      profit:parseFloat(t.profit||t.pnl||0),
+      wr:parseFloat(t.winRate||t.win_rate||0),
+      trades:parseInt(t.tradesCount||t.trades||0),
+      name:t.name||t.pseudonym||null,
+      btcPos:null,
+      lastActive:t.lastActive||null,
+    }));
+
+    if(!filtered.length)throw new Error('no filtered traders');
+
+    S.sm.traders=filtered;
+    // Načti BTC pozice
+    await loadBtcPositions();
+    renderSmartMoney();
+
+  }catch(e){
+    // Fallback demo data
+    S.sm.traders=getDemoTraders();
+    S.sm.isDemo=true;
+    renderSmartMoney();
+  }
+}
+
+async function loadBtcPositions(){
+  const promises=S.sm.traders.slice(0,10).map(async t=>{
+    try{
+      const pos=await apiFetch('https://data-api.polymarket.com/positions?user='+t.addr+'&sizeThreshold=1');
+      const arr=Array.isArray(pos)?pos:(pos.data||[]);
+      const btc=arr.find(p=>{const q=(p.market||p.title||p.question||'').toLowerCase();return q.includes('bitcoin')||q.includes('btc')});
+      if(btc){t.btcPos={side:(btc.outcome||btc.side||'').toLowerCase().includes('up')?'UP':'DOWN',size:parseFloat(btc.size||btc.currentValue||0)}}
+    }catch(e){}
+  });
+  await Promise.allSettled(promises);
+}
+
+function getDemoTraders(){
+  return[
+    {addr:'0x1a2b...3c4d',profit:48320,wr:0.71,trades:142,name:'Whale_01',btcPos:{side:'UP',size:2800},lastActive:new Date().toISOString()},
+    {addr:'0x5e6f...7a8b',profit:31500,wr:0.68,trades:98,name:'Shark_02',btcPos:{side:'UP',size:1500},lastActive:new Date().toISOString()},
+    {addr:'0x9c0d...1e2f',profit:22100,wr:0.67,trades:76,name:'Pro_03',btcPos:{side:'DOWN',size:900},lastActive:new Date().toISOString()},
+    {addr:'0x3a4b...5c6d',profit:18700,wr:0.66,trades:61,name:'Expert_04',btcPos:null,lastActive:new Date().toISOString()},
+    {addr:'0x7e8f...9a0b',profit:15200,wr:0.65,trades:55,name:'Alpha_05',btcPos:{side:'UP',size:600},lastActive:new Date().toISOString()},
+    {addr:'0xb1c2...d3e4',profit:12800,wr:0.67,trades:48,name:'Smart_06',btcPos:{side:'DOWN',size:400},lastActive:new Date().toISOString()},
+  ];
+}
+
+function renderSmartMoney(){
+  const traders=S.sm.traders;
+  const withPos=traders.filter(t=>t.btcPos);
+  const upN=withPos.filter(t=>t.btcPos.side==='UP').length;
+  const total=withPos.length||1;
+  const upPct=Math.round(upN/total*100);
+  S.sm.upPct=upPct;
+
+  // Update consensus boxes
+  const smP=$('smPill'),smD=$('smDesc'),smM=$('smMeta');
+  const smFU=$('smFU'),smFD=$('smFD'),smPU=$('smPU'),smPD=$('smPD');
+  if(smFU)smFU.style.width=upPct+'%';
+  if(smFD)smFD.style.width=(100-upPct)+'%';
+  if(smPU)smPU.textContent=upPct+'%';
+  if(smPD)smPD.textContent=(100-upPct)+'%';
+
+  if(smP&&smD){
+    if(upPct>=70){smP.textContent='🟢 UP';smP.className='smpill bull';smD.textContent=upPct+'% top traderů drží UP — silný bullish konsensus';}
+    else if(upPct<=30){smP.textContent='🔴 DOWN';smP.className='smpill bear';smD.textContent=(100-upPct)+'% top traderů drží DOWN — silný bearish konsensus';}
+    else if(upPct>=60){smP.textContent='↗ UP?';smP.className='smpill bull';smD.textContent='Mírná převaha UP pozic ('+upPct+'%)';}
+    else if(upPct<=40){smP.textContent='↘ DOWN?';smP.className='smpill bear';smD.textContent='Mírná převaha DOWN pozic ('+(100-upPct)+'%)';}
+    else{smP.textContent='⏸ WAIT';smP.className='smpill';smD.textContent='Smart money rozděleno — '+upPct+'% UP / '+(100-upPct)+'% DOWN';}
+  }
+  if(smM)smM.textContent=traders.length+' traderů splňuje kritéria · '+withPos.length+' má BTC pozici'+(S.sm.isDemo?' · ⚠ DEMO (API nedostupné)':'');
+
+  // Render table
+  const list=$('tradersList');
+  if(!list)return;
+  if(!traders.length){list.innerHTML='<div style="padding:20px;text-align:center;font-size:11px;color:#2a2a2a">Žádný trader nesplňuje kritéria</div>';return}
+
+  list.innerHTML=traders.map((t,i)=>{
+    const addr=t.addr?t.addr.slice(0,6)+'...'+t.addr.slice(-4):'???';
+    const name=t.name||addr;
+    const wrColor=t.wr>=0.70?'#30d158':t.wr>=0.65?'#ffd60a':'#888';
+    const posHtml=t.btcPos
+      ?'<div style="text-align:center;padding:2px 6px;border-radius:3px;font-size:9px;font-weight:700;display:inline-block;background:'+(t.btcPos.side==='UP'?'rgba(48,209,88,.15);color:#30d158':'rgba(255,69,58,.15);color:#ff453a')+'">'+(t.btcPos.side)+' $'+Math.round(t.btcPos.size)+'</div>'
+      :'<div style="color:#222;font-size:9px;text-align:center">–</div>';
+    const ago=t.lastActive?'<1h':'–';
+    return'<div class="trlistrow">'+
+      '<div style="color:#333">'+(i+1)+'</div>'+
+      '<div><span style="color:#888;font-size:10px">'+name+'</span>'+(t.name?'<br><span style="font-size:8px;color:#2a2a2a">'+addr+'</span>':'')+'</div>'+
+      '<div style="text-align:right;color:#30d158;font-size:9px">$'+Math.round(t.profit).toLocaleString('en-US')+'</div>'+
+      '<div style="text-align:right;color:'+wrColor+';font-size:9px">'+(t.wr*100).toFixed(1)+'%</div>'+
+      '<div style="text-align:right;color:#444;font-size:9px">'+t.trades+'</div>'+
+      '<div style="text-align:center">'+posHtml+'</div>'+
+      '<div style="text-align:right;color:#2a2a2a;font-size:8px">'+ago+'</div>'+
+    '</div>';
+  }).join('');
+}
+
+// ═══════════════════════════
+// CHART
+// ═══════════════════════════
+function drawChart(){
+  const kl=S.klines;if(!kl.length)return;
+  const labels=kl.map(k=>{const d=new Date(+k[0]);return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')});
+  const closes=kl.map(k=>parseFloat(k[4])),opens=kl.map(k=>parseFloat(k[1]));
+  const cols=closes.map((c,i)=>c>=opens[i]?'rgba(48,209,88,.8)':'rgba(255,69,58,.8)');
+  const mn=Math.min(...closes),mx=Math.max(...closes),pad=(mx-mn)*.06||30;
+  const e9=[],e21=[],vw=[];
+  for(let i=0;i<closes.length;i++){e9.push(i>=9?ema(closes.slice(0,i+1),9):null);e21.push(i>=21?ema(closes.slice(0,i+1),21):null);vw.push(vwapCalc(kl.slice(0,i+1)))}
+  const cv=$('mainChart');if(!cv)return;
+  if(S.mc)S.mc.destroy();
+  S.mc=new Chart(cv,{type:'bar',data:{labels,datasets:[
+    {type:'bar',data:closes,backgroundColor:cols,borderColor:cols,borderWidth:1,borderRadius:2,order:3},
+    {type:'line',data:e9,borderColor:'#ff9500',borderWidth:1.5,pointRadius:0,fill:false,tension:.3,order:2},
+    {type:'line',data:e21,borderColor:'#0a84ff',borderWidth:1.5,pointRadius:0,fill:false,tension:.3,order:2},
+    {type:'line',data:vw,borderColor:'#bf5af2',borderWidth:1,pointRadius:0,fill:false,tension:.3,order:1,borderDash:[3,3]},
+  ]},options:{responsive:true,maintainAspectRatio:false,animation:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fp(ctx.raw,2)}}},
+    scales:{x:{ticks:{font:{size:8},color:'rgba(255,255,255,.2)',maxTicksLimit:8,autoSkip:true},grid:{display:false}},
+    y:{min:mn-pad,max:mx+pad,ticks:{font:{size:8},color:'rgba(255,255,255,.2)',callback:v=>'$'+v.toLocaleString('en-US',{maximumFractionDigits:0})},grid:{color:'rgba(255,255,255,.03)'}}}}});
+}
+
+// ═══════════════════════════
+// PING
+// ═══════════════════════════
+async function doPing(){
+  const t=performance.now();
+  try{
+    await fetch('https://api.binance.com/api/v3/ping');
+    const l=Math.round(performance.now()-t);
+    S.pingH.push(l);if(S.pingH.length>10)S.pingH.shift();
+    const avg=Math.round(S.pingH.reduce((a,b)=>a+b,0)/S.pingH.length);
+    st('latBdg',avg+'ms');
+    const cv=$('pingChart');if(!cv)return;
+    if(!S.pc){S.pc=new Chart(cv,{type:'line',data:{labels:S.pingH.map((_,i)=>i),datasets:[{data:S.pingH,borderColor:avg<80?'#30d158':'#ffd60a',borderWidth:1.5,pointRadius:0,fill:false,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}}}})}
+    else{S.pc.data.labels=S.pingH.map((_,i)=>i);S.pc.data.datasets[0].data=S.pingH;S.pc.update('none')}
+  }catch(e){}
+}
+
+// ═══════════════════════════
+// WEBSOCKET — live price + trades + OB
+// ═══════════════════════════
+function startWS(){
+  try{
+    const ws=new WebSocket('wss://stream.binance.com:9443/stream?streams=btcusdt@aggTrade/btcusdt@depth20@100ms');
+    ws.onopen=()=>{S.wsOk=true};
+    ws.onmessage=e=>{
+      const msg=JSON.parse(e.data);if(!msg.stream)return;
+      if(msg.stream.includes('aggTrade')){
+        const d=msg.data,p=parseFloat(d.p),q=parseFloat(d.q),m=!!d.m;
+        S.prev=S.price;S.price=p;
+        const{winTs}=getPmWin();
+        if(winTs!==S.lastWinTs){S.winOpenP=p;S.lastWinTs=winTs}
+        S.wt.unshift({p,q,m,T:d.T});
+        S.wt=S.wt.filter(t=>t.T>Date.now()-300000);
+        if(S.wt.length>500)S.wt.length=500;
+        // Render every second max
+        if(!S.sigThrottle){S.sigThrottle=true;setTimeout(()=>{S.sigThrottle=false;renderAll()},1000)}
+      }else if(msg.stream.includes('depth20')){
+        S.ob={bids:msg.data.bids,asks:msg.data.asks};
+      }
+    };
+    ws.onclose=()=>{S.wsOk=false;setTimeout(startWS,3000)};
+    ws.onerror=()=>ws.close();
+    S.ws=ws;
+  }catch(e){}
+}
+
+// ═══════════════════════════
+// REST FETCH
+// ═══════════════════════════
+async function fetchData(){
+  try{
+    const[kl,tk,ob,tr]=await Promise.all([
+      apiFetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval='+S.tf+'&limit=60'),
+      apiFetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT'),
+      apiFetch('https://api.binance.com/api/v3/depth?symbol=BTCUSDT&limit=15'),
+      apiFetch('https://api.binance.com/api/v3/trades?symbol=BTCUSDT&limit=100'),
+    ]);
+    S.klines=kl;S.ticker=tk;
+    if(!S.wsOk){S.ob=ob;S.prev=S.price;S.price=parseFloat(tk.lastPrice)}
+    if(S.wt.length<10){
+      S.trades=tr.map(t=>({p:t.price,q:t.qty,m:t.isBuyerMaker,T:t.time}));
+      if(!S.winOpenP&&S.trades.length)S.winOpenP=parseFloat(S.trades[S.trades.length-1].p);
+    }
+  }catch(e){}
+  try{
+    const[pr,oi]=await Promise.all([
+      apiFetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT'),
+      apiFetch('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT'),
+    ]);
+    S.fund={r:parseFloat(pr.lastFundingRate)*100,oi:parseFloat(oi.openInterest),mark:parseFloat(pr.markPrice),next:parseInt(pr.nextFundingTime)};
+  }catch(e){}
+}
+
+// ═══════════════════════════
+// TIMERS — 1s countdown + PM loop
+// ═══════════════════════════
+function startTimers(){
+  // REST refresh every 15s
+  clearInterval(S.cdTimer);S.cd=15;
+  S.cdTimer=setInterval(()=>{
+    S.cd--;st('cdt',S.cd+'s');
+    if(S.cd<=0){doRestRefresh();S.cd=15}
+  },1000);
+
+  // PM + render loop every 1 second
+  setInterval(async()=>{
+    renderPm(); // always update countdown
+    const{winTs}=getPmWin();
+    if(Date.now()-S.pmLastFetch>30000||winTs!==S.pm.winTs){
+      S.pmLastFetch=Date.now();
+      await fetchPm();
+    }
+    // If WS not connected, render from REST data
+    if(!S.wsOk)renderAll();
+  },1000);
+}
+
+async function doRestRefresh(){
+  await fetchData();
+  await fetchPm();
+  renderAll();
+  drawChart();
+}
+
+function manualRefresh(){
+  S.cd=15;st('cdt','15s');
+  doRestRefresh();
+}
+
+function setTf(tf,btn){
+  document.querySelectorAll('.tfb').forEach(b=>b.className='tfb');
+  btn.className='tfb on';S.tf=tf;doRestRefresh();
+}
+
+setInterval(doPing,15000);
+setInterval(()=>st('botTs',tsMs()),500);
+
+// ═══════════════════════════
+// INIT
+// ═══════════════════════════
+(async()=>{
+  startWS();
+  await doRestRefresh();
+  startTimers();
+  doPing();
+})();
+</script>
+</body>
+</html>
